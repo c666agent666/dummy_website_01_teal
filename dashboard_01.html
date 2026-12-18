@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Dashboard — Usage, Limits &amp; Cost</title>
+  <style>
+    :root {
+      --bg-deep: #041917;
+      --bg-panel: #082824;
+      --bg-card: #0b332d;
+      --border-teal: #145249;
+      --accent-cyan: #38d9a9;
+      --accent-cyan-alt: #20c997;
+      --accent-bright: #5eead4;
+      --accent-yellow: #f6c343;
+      --accent-yellow-alt: #f7b928;
+      --accent-red: #f45b69;
+      --text-main: #f1faf8;
+      --text-muted: #9ec5be;
+      --grid-line: #0b302b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      line-height: 1.35;
+      min-height: 100vh;
+      padding: 10px 12px 24px;
+
+      /* Background grid: radial dots + linear faint grid lines in #0b302b */
+      background-image:
+        radial-gradient(circle at 1px 1px, var(--grid-line) 1.2px, transparent 1.2px),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 20px 20px, 44px 44px, 44px 44px;
+      background-position: 0 0, 0 0, 0 0;
+      background-attachment: fixed;
+    }
+
+    /* ---------- TOP BAR ---------- */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 10px;
+      padding: 8px 14px;
+      background: linear-gradient(90deg, #082824ee, #0b332dee);
+      border: 1px solid var(--border-teal);
+      border-radius: 8px;
+      box-shadow: 0 4px 20px #00000055;
+    }
+
+    .title-block {
+      border-left: 2px solid var(--accent-cyan);
+      padding-left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .title-block .eyebrow {
+      color: var(--accent-yellow);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .title-block h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+
+    .title-block p {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-group {
+      display: flex;
+      background: var(--bg-deep);
+      border: 1px solid var(--border-teal);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      cursor: default;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+
+    .pill:hover {
+      color: var(--text-main);
+      background: #0b332d;
+    }
+
+    .pill.active {
+      background: linear-gradient(180deg, #167c6c, #0d5c50);
+      color: var(--text-main);
+      border-color: var(--accent-cyan-alt);
+      box-shadow: 0 0 10px #20c99744, inset 0 1px 0 #5eead455;
+    }
+
+    .pill.active-blue {
+      background: linear-gradient(180deg, #1d6fd6, #1452a3);
+      color: #ffffff;
+      border-color: #5ea8ff;
+    }
+
+    .pill.today {
+      background: #072724;
+      color: var(--accent-bright);
+      border-color: var(--accent-cyan-alt);
+    }
+
+    .toolbar-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-teal);
+      color: var(--accent-bright);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.15s;
+    }
+
+    .toolbar-btn:hover {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 10px #20c99733;
+    }
+
+    /* ---------- KPI STRIP ---------- */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .kpi-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-teal);
+      border-radius: 8px;
+      padding: 8px 12px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 6px 16px #00000044;
+      min-width: 0;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 3px;
+      background: var(--accent-cyan);
+    }
+
+    .kpi-card.cyan::before { background: var(--accent-cyan); }
+    .kpi-card.bright::before { background: var(--accent-bright); }
+    .kpi-card.yellow::before { background: var(--accent-yellow); }
+
+    .kpi-label {
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-value.cyan { color: var(--accent-bright); }
+    .kpi-value.yellow { color: var(--accent-yellow); }
+
+    .kpi-sub {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ---------- MINI QUOTA BAR ROW ---------- */
+    .quota-row {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .quota-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-teal);
+      border-radius: 7px;
+      padding: 7px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .quota-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--accent-bright);
+    }
+
+    .quota-head .name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .quota-track {
+      height: 7px;
+      background: #041917;
+      border-radius: 99px;
+      border: 1px solid #103f39;
+      overflow: hidden;
+    }
+
+    .quota-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent-cyan-alt), var(--accent-bright));
+      box-shadow: 0 0 10px #38d9a9aa;
+    }
+
+    .quota-fill.yellow {
+      background: linear-gradient(90deg, #c98a00, var(--accent-yellow));
+      box-shadow: 0 0 10px #f6c34399;
+    }
+
+    .quota-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .quota-meta .price {
+      color: var(--accent-yellow);
+      font-weight: 700;
+    }
+
+    /* ---------- MAIN DASHBOARD GRID (RESIZABLE) ---------- */
+    .dashboard-grid {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+      min-height: 400px;
+    }
+
+    .left-col {
+      flex: 2.15 1 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .right-col {
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* vertical resizer between left and right columns */
+    .v-resizer {
+      width: 8px;
+      background: transparent;
+      cursor: col-resize;
+      position: relative;
+      flex-shrink: 0;
+      border-radius: 99px;
+      transition: background 0.15s;
+      align-self: stretch;
+    }
+
+    .v-resizer::after {
+      content: "";
+      position: absolute;
+      inset: 15% 3px;
+      border-left: 2px dashed #145249;
+      border-right: 2px dashed #145249;
+      opacity: 0.7;
+      transition: opacity 0.15s, border-color 0.15s;
+    }
+
+    .v-resizer:hover,
+    .v-resizer.active {
+      background: #14524933;
+    }
+
+    .v-resizer:hover::after,
+    .v-resizer.active::after {
+      opacity: 1;
+      border-color: var(--accent-cyan);
+    }
+
+    /* horizontal resizer between stacked panels */
+    .h-resizer {
+      height: 8px;
+      background: transparent;
+      cursor: row-resize;
+      position: relative;
+      flex-shrink: 0;
+      border-radius: 99px;
+      transition: background 0.15s;
+      margin: 2px 0;
+    }
+
+    .h-resizer::after {
+      content: "";
+      position: absolute;
+      inset: 3px 20%;
+      border-top: 2px dashed #145249;
+      border-bottom: 2px dashed #145249;
+      opacity: 0.7;
+      transition: opacity 0.15s, border-color 0.15s;
+    }
+
+    .h-resizer:hover,
+    .h-resizer.active {
+      background: #14524933;
+    }
+
+    .h-resizer:hover::after,
+    .h-resizer.active::after {
+      opacity: 1;
+      border-color: var(--accent-cyan);
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-teal);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 8px 22px #00000055;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1 1 auto;
+    }
+
+    .panel.resizable-content {
+      /* panels inside columns can grow/shrink with flex */
+      transition: flex-basis 0.1s linear;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      background: linear-gradient(90deg, #0b332d, #082824);
+      border-bottom: 1px solid var(--border-teal);
+      flex-shrink: 0;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .panel-header:active {
+      cursor: grabbing;
+    }
+
+    .panel-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .panel-title::before {
+      content: "▸";
+      color: var(--accent-cyan);
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .panel-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 9px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .panel-body {
+      overflow: auto;
+      flex: 1 1 auto;
+      min-height: 60px;
+    }
+
+    .mini-btn {
+      background: var(--bg-deep);
+      border: 1px solid var(--border-teal);
+      color: var(--accent-bright);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 9px;
+      font-weight: 600;
+      cursor: default;
+      white-space: nowrap;
+    }
+
+    .mini-btn.yellow {
+      color: var(--accent-yellow);
+      border-color: #6f591a;
+    }
+
+    .mini-btn.cyan {
+      border-color: var(--accent-cyan-alt);
+      background: #072c27;
+    }
+
+    /* ---------- PROVIDER CARDS (6-grid) ---------- */
+    .provider-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 10px;
+    }
+
+    .provider-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-teal);
+      border-radius: 7px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s, transform 0.15s;
+      min-width: 0;
+    }
+
+    .provider-card:hover {
+      border-color: var(--accent-cyan-alt);
+      transform: translateY(-1px);
+    }
+
+    .provider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .provider-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-chip {
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      background: #05201d;
+      border: 1px solid var(--border-teal);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .status-chip.live {
+      color: var(--accent-cyan);
+      border-color: #196f60;
+      background: #07312b;
+    }
+
+    .status-chip.warn {
+      color: var(--accent-yellow);
+      border-color: #755f1d;
+      background: #2a2208;
+    }
+
+    .status-chip.hot {
+      color: var(--accent-red);
+      border-color: #7c2f36;
+      background: #2e0e11;
+    }
+
+    .provider-sub {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .metric-line .label {
+      width: 64px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bar-wrap {
+      flex: 1;
+      height: 5px;
+      background: #041917;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid #0e3d37;
+      min-width: 20px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    .bar-fill.cyan { background: linear-gradient(90deg, #168f7a, var(--accent-bright)); }
+    .bar-fill.yellow { background: linear-gradient(90deg, #b8840a, var(--accent-yellow)); }
+    .bar-fill.red { background: linear-gradient(90deg, #a8323f, var(--accent-red)); }
+
+    .metric-val {
+      width: 36px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 9.5px;
+      flex-shrink: 0;
+    }
+
+    .provider-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-size: 8.5px;
+      color: var(--text-muted);
+      border-top: 1px solid #113f39;
+      padding-top: 4px;
+      margin-top: 2px;
+    }
+
+    .provider-foot span:first-child {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ---------- DATA TABLES ---------- */
+    .table-wrap {
+      padding: 6px 10px 10px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 8.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 700;
+      padding: 5px 6px;
+      border-bottom: 1px solid var(--border-teal);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 5px 6px;
+      border-bottom: 1px solid #0f3d37;
+      color: var(--text-main);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #0e3a34;
+    }
+
+    .id-badge {
+      color: var(--accent-bright);
+      font-weight: 700;
+      font-size: 9.5px;
+    }
+
+    .email {
+      color: #7db8ae;
+      font-size: 9.5px;
+    }
+
+    .state-idle { color: var(--accent-yellow); font-weight: 700; font-size: 9px; }
+    .state-active { color: var(--accent-cyan); font-weight: 700; font-size: 9px; }
+    .state-hot { color: var(--accent-red); font-weight: 700; font-size: 9px; }
+
+    .pct-good { color: var(--accent-cyan); font-weight: 700; }
+    .pct-warn { color: var(--accent-yellow); font-weight: 700; }
+    .pct-bad { color: var(--accent-red); font-weight: 700; }
+
+    /* ---------- SPEND CURVE / MODEL BREAKDOWN ---------- */
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-teal);
+      border-radius: 7px;
+      margin: 10px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .sparkline-box {
+      position: relative;
+      height: 92px;
+      background: radial-gradient(circle at 50% 40%, #0d423b, #041917 80%);
+      border: 1px solid #124a42;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      padding: 4px;
+    }
+
+    .sparkline-svg {
+      width: 100%;
+      height: 70px;
+      display: block;
+    }
+
+    .chart-caption {
+      position: absolute;
+      bottom: 4px;
+      left: 8px;
+      font-size: 8px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .chart-ytick {
+      position: absolute;
+      left: 6px;
+      font-size: 8px;
+      color: var(--text-muted);
+    }
+
+    .model-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .model-row {
+      display: grid;
+      grid-template-columns: 1fr 52px;
+      align-items: center;
+      gap: 6px;
+      font-size: 9.5px;
+    }
+
+    .model-name {
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .model-bar {
+      height: 5px;
+      background: #041917;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .model-bar span {
+      display: block;
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent-cyan-alt), var(--accent-bright));
+    }
+
+    .model-row.yellow .model-bar span {
+      background: linear-gradient(90deg, #c98a00, var(--accent-yellow));
+    }
+
+    .model-row.blue .model-bar span {
+      background: linear-gradient(90deg, #2b7de0, #70b7ff);
+    }
+
+    /* ---------- COMPACT RIGHT TABLES ---------- */
+    .compact-table {
+      padding: 4px 10px 8px;
+      overflow-x: auto;
+    }
+
+    .compact-table table {
+      font-size: 9px;
+    }
+
+    .compact-table th {
+      font-size: 8px;
+      padding: 4px 4px;
+    }
+
+    .compact-table td {
+      padding: 4px 4px;
+    }
+
+    .dot-live {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 6px var(--accent-cyan);
+      margin-right: 4px;
+    }
+
+    .bottom-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: #07221f;
+      border-top: 1px solid var(--border-teal);
+      font-size: 9px;
+      color: var(--text-muted);
+    }
+
+    .bottom-bar .tag {
+      color: var(--accent-yellow);
+      font-weight: 700;
+    }
+
+    /* ---------- RESPONSIVE BREAKPOINTS ---------- */
+    @media (max-width: 1180px) {
+      .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+      .dashboard-grid { flex-direction: column; gap: 10px; }
+      .left-col, .right-col { flex: 1 1 auto; width: 100%; }
+      .v-resizer { display: none; }
+      .h-resizer { display: none; }
+      .panel { flex: 1 1 auto; }
+    }
+
+    @media (max-width: 760px) {
+      .provider-grid { grid-template-columns: 1fr 1fr; }
+      .kpi-strip { grid-template-columns: 1fr 1fr; }
+      .quota-row { grid-template-columns: 1fr; }
+      .chart-card { grid-template-columns: 1fr; }
+      .title-block h2 { font-size: 16px; }
+      .topbar { padding: 6px 10px; }
+    }
+
+    @media (max-width: 520px) {
+      .provider-grid { grid-template-columns: 1fr; }
+      .kpi-strip { grid-template-columns: 1fr; }
+      .top-controls { width: 100%; justify-content: flex-start; }
+    }
+
+    /* during resize, disable text selection */
+    body.resizing {
+      user-select: none;
+      cursor: col-resize;
+    }
+    body.resizing.horizontal {
+      cursor: row-resize;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="title-block">
+      <div class="eyebrow">AGENT DASHBOARD</div>
+      <h2>Usage, Limits &amp; Cost</h2>
+      <p>Live burn-down across accounts, API credit pools, tokens &amp; rate limits</p>
+    </div>
+
+    <div class="top-controls">
+      <div class="pill-group">
+        <div class="pill">Swarm Ops</div>
+        <div class="pill active-blue">Usage &amp; Cost</div>
+        <div class="pill">Split / Rotate</div>
+      </div>
+      <div class="pill-group">
+        <div class="pill today">TODAY</div>
+        <div class="pill">WEEK</div>
+        <div class="pill">PROJECT</div>
+      </div>
+      <button class="toolbar-btn" id="resetLayoutBtn" title="Reset panel sizes">⟲ Reset Layout</button>
+    </div>
+  </header>
+
+  <!-- KPI STRIP -->
+  <section class="kpi-strip">
+    <div class="kpi-card cyan">
+      <div class="kpi-label">ALL-IN COST (TODAY)</div>
+      <div class="kpi-value cyan">$43.79</div>
+      <div class="kpi-sub">$43.77 seats + $0.02 API</div>
+    </div>
+    <div class="kpi-card bright">
+      <div class="kpi-label">TOKENS (TODAY)</div>
+      <div class="kpi-value cyan">312.9M tok</div>
+      <div class="kpi-sub">Codex 90.5M · Claude 214.3M</div>
+    </div>
+    <div class="kpi-card yellow">
+      <div class="kpi-label">EXPIRING CREDITS LEFT</div>
+      <div class="kpi-value yellow">$396.50</div>
+      <div class="kpi-sub">All promo pools healthy</div>
+    </div>
+    <div class="kpi-card cyan">
+      <div class="kpi-label">PREPAID API RESERVE</div>
+      <div class="kpi-value cyan">$335.46</div>
+      <div class="kpi-sub">OpenRouter · DeepSeek · OpenAI</div>
+    </div>
+    <div class="kpi-card bright">
+      <div class="kpi-label">FLEETS &amp; RESETS</div>
+      <div class="kpi-value">14 VMs · ⚡1</div>
+      <div class="kpi-sub">D4/4 · Du2/2 · O2/2 · A4/4</div>
+    </div>
+  </section>
+
+  <!-- QUOTA BARS -->
+  <section class="quota-row">
+    <div class="quota-box">
+      <div class="quota-head">
+        <span class="name">ollama_cloud_max</span>
+        <span class="status-chip live">50% OFF-PEAK</span>
+      </div>
+      <div class="quota-track">
+        <div class="quota-fill" style="width: 64%;"></div>
+      </div>
+      <div class="quota-meta">
+        <span>$296.50</span>
+        <span>6d 01h 21m left · of $300.00</span>
+      </div>
+    </div>
+    <div class="quota-box">
+      <div class="quota-head">
+        <span class="name">openai_outlook_personal</span>
+        <span class="status-chip live">LIVE</span>
+      </div>
+      <div class="quota-track">
+        <div class="quota-fill yellow" style="width: 33%;"></div>
+      </div>
+      <div class="quota-meta">
+        <span class="price">$100.00</span>
+        <span>6d 01h 21m left · of $300.00</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN RESIZABLE GRID -->
+  <main class="dashboard-grid" id="dashboardGrid">
+    <!-- LEFT COLUMN -->
+    <div class="left-col" id="leftCol">
+
+      <!-- WINDOW & SUBSCRIPTION SEATS -->
+      <section class="panel resizable-content" id="panelProviders">
+        <div class="panel-header" data-panel-handle="providers">
+          <div class="panel-title">WINDOW &amp; SUBSCRIPTION SEATS — LIVE BURN-DOWN</div>
+          <div class="panel-actions">
+            <span>LIVE ORANGY + GUEST RPC/CLI</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="provider-grid">
+            <div class="provider-card">
+              <div class="provider-top">
+                <span class="provider-name">OpenAI ChatGPT Pro · 4 Dots</span>
+                <span class="status-chip live">4/4 LIVE</span>
+              </div>
+              <div class="provider-sub">dot-1..4 (4/4 live RPC · avg 25.5%)</div>
+              <div class="metric-line">
+                <span class="label">4-Dot Avg</span>
+                <div class="bar-wrap"><div class="bar-fill cyan" style="width: 25.5%;"></div></div>
+                <span class="metric-val">25.5%</span>
+              </div>
+              <div class="metric-line">
+                <span class="label">Peak (dot-1)</span>
+                <div class="bar-wrap"><div class="bar-fill yellow" style="width: 79%;"></div></div>
+                <span class="metric-val">79%</span>
+              </div>
+              <div class="provider-foot">
+                <span>2× Pro 500 · 2× Pro 100 · Reset Credits</span>
+                <span class="mini-btn yellow">⚡ 1 Resets</span>
+              </div>
+            </div>
+
+            <div class="provider-card">
+              <div class="provider-top">
+                <span class="provider-name">Anthropic Claude (Max 20×)</span>
+                <span class="status-chip warn">HIGH LOAD</span>
+              </div>
+              <div class="provider-sub">V0-Duet · duet-1,2 (2/2 live tel · peak 97%)</div>
+              <div class="metric-line">
+                <span class="label">Host 7d</span>
+                <div class="bar-wrap"><div class="bar-fill cyan" style="width: 54%;"></div></div>
+                <span class="metric-val">54%</span>
+              </div>
+              <div class="metric-line">
+                <span class="label">Peak (duet-2)</span>
+                <div class="bar-wrap"><div class="bar-fill red" style="width: 97%;"></div></div>
+                <span class="metric-val">97%</span>
+              </div>
+              <div class="provider-foot">
+                <span>Fable 0% · Avg Duet 72.0% · Resets 2026-12-23</span>
+                <span class="mini-btn">Resets %</span>
+              </div>
+            </div>
+
+            <div class="provider-card">
+              <div class="provider-top">
+                <span class="provider-name">xAI Grok Bot / Sand</span>
+                <span class="status-chip live">2/2 LIVE</span>
+              </div>
+              <div class="provider-sub">VD-Grok · grok-1,2 (2/2 live tel · avg 6.7%)</div>
+              <div class="metric-line">
+                <span class="label">2-Grok Avg</span>
+                <div class="bar-wrap"><div class="bar-fill cyan" style="width: 6.7%;"></div></div>
+                <span class="metric-val">6.7%</span>
+              </div>
+              <div class="metric-line">
+                <span class="label">Peak (grok-1)</span>
+                <div class="bar-wrap"><div class="bar-fill cyan" style="width: 8.8%;"></div></div>
+                <span class="metric-val">8.8%</span>
+              </div>
+              <div class="provider-foot">
+                <span>2/2 guests live · host login expired</span>
+                <span class="mini-btn">Resets %</span>
+              </div>
+            </div>
+
+            <div class="provider-card">
+              <div class="provider-top">
+                <span class="provider-name">Google AI Ultra / Antigravity</span>
+                <span class="status-chip warn">POOL CAP</span>
+              </div>
+              <div class="provider-sub">VD-Agy (4/4 CLI · 4/4 sync) + ronnengie@gmail.com</div>
+              <div class="metric-line">
+                <span class="label">Gemini 7d</span>
+                <div class="bar-wrap"><div class="bar-fill cyan" style="width: 34.3%;"></div></div>
+                <span class="metric-val">34.3%</span>
+              </div>
+              <div class="metric-line">
+                <span class="label">Claude/GPT 7d</span>
+                <div class="bar-wrap"><div class="bar-fill red" style="width: 100%;"></div></div>
+                <span class="metric-val">100%</span>
+              </div>
+              <div class="provider-foot">
+                <span>Gem 3h 3.0% · Free 0.0% · 0 Resets</span>
+                <span class="mini-btn">Resets %</span>
+              </div>
+            </div>
+
+            <div class="provider-card">
+              <div class="provider-top">
+                <span class="provider-name">GitHub Copilot Max</span>
+                <span class="status-chip live">PLAN TIER</span>
+              </div>
+              <div class="provider-sub">20× AI Credits / cycle</div>
+              <div class="metric-line">
+                <span class="label">Tier-0 Seat</span>
+                <div class="bar-wrap"><div class="bar-fill cyan" style="width: 100%;"></div></div>
+                <span class="metric-val">100%</span>
+              </div>
+              <div class="provider-foot">
+                <span>$100.00/mo · static seat (no live API)</span>
+                <span class="mini-btn">Resets %</span>
+              </div>
+            </div>
+
+            <div class="provider-card">
+              <div class="provider-top">
+                <span class="provider-name">Z.AI Coding Max V3</span>
+                <span class="status-chip live">PEAK</span>
+              </div>
+              <div class="provider-sub">GLM-5.4 Coding Endpoints</div>
+              <div class="metric-line">
+                <span class="label">UTC Window</span>
+                <div class="bar-wrap"><div class="bar-fill cyan" style="width: 100%;"></div></div>
+                <span class="metric-val">100%</span>
+              </div>
+              <div class="provider-foot">
+                <span>$17.60/mo · Standard window</span>
+                <span class="mini-btn">Resets %</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="h-resizer" data-resize="h" data-target="panelProviders"></div>
+
+      <!-- PER-DOT OPENAI TABLE -->
+      <section class="panel resizable-content" id="panelOpenAI">
+        <div class="panel-header" data-panel-handle="openai">
+          <div class="panel-title">PER-DOT OPENAI ACCOUNTS — LIVE CODEX APP+SERVER RPC</div>
+          <div class="panel-actions">
+            <span class="dot-live"></span> DOT-1..4 LIVE
+            <span class="mini-btn">⟳ Poll Live</span>
+            <span class="mini-btn yellow">⚡ Manage All Resets</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>DOT</th>
+                  <th>STATE</th>
+                  <th>OPENAI ACCOUNT</th>
+                  <th>PLAN</th>
+                  <th>7D USED / HEADROOM</th>
+                  <th>RESETS (UTC)</th>
+                  <th>RESET CREDITS &amp; ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="id-badge">dot-1</td>
+                  <td><span class="state-idle">● IDLE</span></td>
+                  <td class="email">agent-one@example.net</td>
+                  <td>Pro 500</td>
+                  <td><span class="pct-warn">79%</span> · 21% free</td>
+                  <td>Dec 21 23:44Z</td>
+                  <td>0 RPC · 68s ⚡</td>
+                </tr>
+                <tr>
+                  <td class="id-badge">dot-2</td>
+                  <td><span class="state-idle">● IDLE</span></td>
+                  <td class="email">agent-two@example.net</td>
+                  <td>Pro 100</td>
+                  <td><span class="pct-good">9%</span> · 91% free</td>
+                  <td>Dec 21 23:36Z</td>
+                  <td>0 RPC · 56s ⚡</td>
+                </tr>
+                <tr>
+                  <td class="id-badge">dot-3</td>
+                  <td><span class="state-idle">● IDLE</span></td>
+                  <td class="email">agent-three@example.net</td>
+                  <td>Pro 500</td>
+                  <td><span class="pct-warn">14%</span> · 86% free</td>
+                  <td>Dec 22 01:46Z</td>
+                  <td>0 RPC · 65s ⚡</td>
+                </tr>
+                <tr>
+                  <td class="id-badge">dot-4</td>
+                  <td><span class="state-idle">● IDLE</span></td>
+                  <td class="email">agent-four@example.net</td>
+                  <td>Pro 100</td>
+                  <td><span class="pct-good">0%</span> · 100% free</td>
+                  <td>Dec 22 20:41Z</td>
+                  <td><span class="pct-warn">⚡ 1 RPC</span> · 63s ⚡ <span class="mini-btn yellow">Redeem</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <div class="h-resizer" data-resize="h" data-target="panelOpenAI"></div>
+
+      <!-- PER-AGY GOOGLE ANTIGRAVITY TABLE -->
+      <section class="panel resizable-content" id="panelAgy">
+        <div class="panel-header" data-panel-handle="agy">
+          <div class="panel-title">PER-AGY GOOGLE ANTIGRAVITY ACCOUNTS — DUAL-POOL LIVE CLI</div>
+          <div class="panel-actions">
+            <span class="dot-live"></span> 4/4 CLI LIVE
+            <span class="mini-btn">⟳ Poll Live</span>
+            <span class="mini-btn yellow">Resets</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>AGY</th>
+                  <th>STATE</th>
+                  <th>GOOGLE ACCOUNT</th>
+                  <th>PLAN</th>
+                  <th>GEMINI (5H / 7D)</th>
+                  <th>CLAUDE/GPT (5H / 7D)</th>
+                  <th>FREE (0/0)</th>
+                  <th>NEXT RESET</th>
+                  <th>RESETS &amp; AGE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="id-badge">agy-1</td>
+                  <td><span class="state-idle">IDLE</span></td>
+                  <td class="email">agent-one@example.net</td>
+                  <td>AI Ultra</td>
+                  <td><span class="pct-good">0%</span> / 2%</td>
+                  <td><span class="pct-bad">OFF/100%</span></td>
+                  <td><span class="pct-good">69€/C0</span></td>
+                  <td>Dec 18 08:36Z</td>
+                  <td>0 · 122s ⚡</td>
+                </tr>
+                <tr>
+                  <td class="id-badge">agy-2</td>
+                  <td><span class="state-active">ACTIVE</span></td>
+                  <td class="email">agent-two@example.net</td>
+                  <td>Agy CLI</td>
+                  <td><span class="pct-good">0%</span> / 2%</td>
+                  <td><span class="pct-bad">OFF/100%</span></td>
+                  <td><span class="pct-good">69€/C0</span></td>
+                  <td>Dec 18 08:36Z</td>
+                  <td>0 · 36s ⚡</td>
+                </tr>
+                <tr>
+                  <td class="id-badge">agy-3</td>
+                  <td><span class="state-active">ACTIVE</span></td>
+                  <td class="email">agent-three@example.net</td>
+                  <td>Agy CLI</td>
+                  <td><span class="pct-good">4%</span> / 34%</td>
+                  <td><span class="pct-bad">OFF/100%</span></td>
+                  <td><span class="pct-good">66€/C0</span></td>
+                  <td>Dec 18 07:40Z</td>
+                  <td>0 · 124s ⚡</td>
+                </tr>
+                <tr>
+                  <td class="id-badge">agy-4</td>
+                  <td><span class="state-active">ACTIVE</span></td>
+                  <td class="email">agent-four@example.net</td>
+                  <td>Agy CLI</td>
+                  <td><span class="pct-warn">0.5%/74%</span></td>
+                  <td><span class="pct-bad">OFF/100%</span></td>
+                  <td><span class="pct-good">62€/C0</span></td>
+                  <td>Dec 18 07:44Z</td>
+                  <td>0 · 120s ⚡</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <div class="h-resizer" data-resize="h" data-target="panelAgy"></div>
+
+      <!-- DIRECT API CREDIT POOLS -->
+      <section class="panel resizable-content" id="panelPools">
+        <div class="panel-header" data-panel-handle="pools">
+          <div class="panel-title">DIRECT API CREDIT POOLS &amp; PREPAID RESERVES</div>
+          <div class="panel-actions">
+            <span>SANITIZED · 0 KEYS EXPOSED</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="bottom-bar">
+            <span>ACCOUNT: <span class="tag">openrouter / deepseek / openai / runpod</span></span>
+            <span>REMAINING: <span class="tag">$335.46</span></span>
+            <span>TOKENS: <span class="tag">1.2B</span></span>
+            <span class="mini-btn cyan">All Orgs</span>
+            <span class="mini-btn">Pick-Your-AI</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- VERTICAL RESIZER -->
+    <div class="v-resizer" id="vResizer"></div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="right-col" id="rightCol">
+
+      <!-- COST & TOKEN BREAKDOWN -->
+      <section class="panel resizable-content" id="panelChart">
+        <div class="panel-header" data-panel-handle="chart">
+          <div class="panel-title">COST &amp; TOKEN BREAKDOWN BY MODEL + SPEND CURVE</div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-card">
+            <div class="sparkline-box">
+              <span class="chart-ytick" style="top: 10px;">0.06</span>
+              <span class="chart-ytick" style="top: 42px;">0.03</span>
+              <svg class="sparkline-svg" viewBox="0 0 200 70" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#38d9a9" stop-opacity="0.55"/>
+                    <stop offset="100%" stop-color="#38d9a9" stop-opacity="0.0"/>
+                  </linearGradient>
+                </defs>
+                <line x1="0" y1="18" x2="200" y2="18" stroke="#124a42" stroke-width="0.6" stroke-dasharray="2 3"/>
+                <line x1="0" y1="40" x2="200" y2="40" stroke="#124a42" stroke-width="0.6" stroke-dasharray="2 3"/>
+                <line x1="0" y1="60" x2="200" y2="60" stroke="#124a42" stroke-width="0.6" stroke-dasharray="2 3"/>
+                <path d="M0,62 L22,61 L44,59 L66,58 L88,57 L110,55 L132,52 L150,48 L158,14 L164,52 L175,50 L190,47 L200,45 L200,70 L0,70 Z" fill="url(#sparkFill)"/>
+                <path d="M0,62 L22,61 L44,59 L66,58 L88,57 L110,55 L132,52 L150,48 L158,14 L164,52 L175,50 L190,47 L200,45" fill="none" stroke="#5eead4" stroke-width="1.8"/>
+                <circle cx="158" cy="14" r="3" fill="#f6c343" stroke="#041917" stroke-width="1.5"/>
+              </svg>
+              <span class="chart-caption">TODAY ACTIVITY CURVE</span>
+            </div>
+
+            <div class="model-list">
+              <div class="model-row">
+                <span class="model-name">claude-opus-5-5 (Claude Seat)</span>
+                <div class="model-bar"><span style="width: 92%;"></span></div>
+              </div>
+              <div class="model-row yellow">
+                <span class="model-name">gpt-6.2-astra (Codex Seat)</span>
+                <div class="model-bar"><span style="width: 78%;"></span></div>
+              </div>
+              <div class="model-row">
+                <span class="model-name">gpt-6.2-sol (Codex Seat)</span>
+                <div class="model-bar"><span style="width: 64%;"></span></div>
+              </div>
+              <div class="model-row yellow">
+                <span class="model-name">gpt-6.3-astra (Codex Seat)</span>
+                <div class="model-bar"><span style="width: 56%;"></span></div>
+              </div>
+              <div class="model-row blue">
+                <span class="model-name">claude-haiku-5-5 (Claude Seat)</span>
+                <div class="model-bar"><span style="width: 44%;"></span></div>
+              </div>
+              <div class="model-row">
+                <span class="model-name">kimi-k3.1-pro</span>
+                <div class="model-bar"><span style="width: 28%;"></span></div>
+              </div>
+              <div class="model-row yellow">
+                <span class="model-name">minimax-m3</span>
+                <div class="model-bar"><span style="width: 18%;"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="h-resizer" data-resize="h" data-target="panelChart"></div>
+
+      <!-- PER-DUET CLAUDE ACCOUNTS -->
+      <section class="panel resizable-content" id="panelDuet">
+        <div class="panel-header" data-panel-handle="duet">
+          <div class="panel-title">PER-DUET CLAUDE ACCOUNTS &amp; WEEKLY ALLOWANCE — LIVE TELEMETRY</div>
+        </div>
+        <div class="panel-body">
+          <div class="compact-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>DUET</th>
+                  <th>STATE</th>
+                  <th>CLAUDE ACCOUNT</th>
+                  <th>PLAN / APP</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="id-badge">duet-1</td>
+                  <td><span class="state-idle">● IDLE</span></td>
+                  <td class="email">Desktop (c7e53d63)</td>
+                  <td>Desktop · desk</td>
+                </tr>
+                <tr>
+                  <td class="id-badge">duet-2</td>
+                  <td><span class="state-idle">● IDLE</span></td>
+                  <td class="email">agent-two@example.net</td>
+                  <td>Max 20× · desk</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <div class="h-resizer" data-resize="h" data-target="panelDuet"></div>
+
+      <!-- PER-GROK BOT ACCOUNTS -->
+      <section class="panel resizable-content" id="panelGrok">
+        <div class="panel-header" data-panel-handle="grok">
+          <div class="panel-title">PER-GROK BOT ACCOUNTS &amp; ALLOWANCE — LIVE GUEST TELEMETRY</div>
+        </div>
+        <div class="panel-body">
+          <div class="compact-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>GROK</th>
+                  <th>STATE</th>
+                  <th>ACCOUNT / ORG</th>
+                  <th>PLAN / BRIDGE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="id-badge">grok-1</td>
+                  <td><span class="state-idle">● IDLE</span></td>
+                  <td class="email">github:user_01NZWY... v1.3.0</td>
+                  <td>Grok Bot Plan · bridge</td>
+                </tr>
+                <tr>
+                  <td class="id-badge">grok-2</td>
+                  <td><span class="state-idle">● IDLE</span></td>
+                  <td class="email">github:user_G1M8EZ... v1.3.0</td>
+                  <td>Grok Bot Plan · bridge</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <div class="h-resizer" data-resize="h" data-target="panelGrok"></div>
+
+      <!-- PER-MUSE CODE ACCOUNTS -->
+      <section class="panel resizable-content" id="panelMuse">
+        <div class="panel-header" data-panel-handle="muse">
+          <div class="panel-title">PER-MUSE CODE ACCOUNTS &amp; QUOTAS — LIVE GUEST TELEMETRY</div>
+        </div>
+        <div class="panel-body">
+          <div class="compact-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>MUSE</th>
+                  <th>STATE</th>
+                  <th>PLAN / VER</th>
+                  <th>5H / 7D &amp; FREE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="id-badge">muse-1</td>
+                  <td><span class="state-hot">● SIGN-IN</span></td>
+                  <td>Sign-in req v1.5.0</td>
+                  <td>Run muse login · terra ready</td>
+                </tr>
+                <tr>
+                  <td class="id-badge">muse-2</td>
+                  <td><span class="state-hot">● SIGN-IN</span></td>
+                  <td>Sign-in req v1.5.0</td>
+                  <td>Run muse login · terra ready</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <div class="h-resizer" data-resize="h" data-target="panelMuse"></div>
+
+      <!-- EXHAUSTIVE TASK LEDGER -->
+      <section class="panel resizable-content" id="panelLedger">
+        <div class="panel-header" data-panel-handle="ledger">
+          <div class="panel-title">EXHAUSTIVE TASK / ISSUE / PR COST, TOKEN &amp; MODEL LEDGER</div>
+          <div class="panel-actions">
+            <span class="mini-btn cyan">All Orgs</span>
+            <span class="mini-btn">Pick-Your-AI</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="bottom-bar">
+            <span>LEDGER: <span class="tag">sanitized dummy rows</span></span>
+            <span>ORG: <span class="tag">agent-dashboard</span></span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const dashboard = document.getElementById('dashboardGrid');
+      const leftCol = document.getElementById('leftCol');
+      const rightCol = document.getElementById('rightCol');
+      const vResizer = document.getElementById('vResizer');
+
+      let initialLeftFlex = 2.15;
+      let initialRightFlex = 1;
+      let isResizing = false;
+      let isHorizontal = false;
+      let currentResizer = null;
+      let startX = 0, startY = 0;
+      let startLeftWidth = 0, startRightWidth = 0;
+      let startTargetHeight = 0;
+      let targetPanel = null;
+
+      const isDesktop = () => window.innerWidth > 1180;
+
+      /* ---------- Vertical column resizer ---------- */
+      function onVResizerDown(e) {
+        if (!isDesktop()) return;
+        e.preventDefault();
+        isResizing = true;
+        isHorizontal = false;
+        currentResizer = vResizer;
+        vResizer.classList.add('active');
+        document.body.classList.add('resizing');
+        startX = e.clientX;
+        startLeftWidth = leftCol.getBoundingClientRect().width;
+        startRightWidth = rightCol.getBoundingClientRect().width;
+      }
+
+      /* ---------- Horizontal panel resizer ---------- */
+      function onHResizerDown(e, resizer, targetId) {
+        if (!isDesktop()) return;
+        e.preventDefault();
+        isResizing = true;
+        isHorizontal = true;
+        currentResizer = resizer;
+        resizer.classList.add('active');
+        document.body.classList.add('resizing', 'horizontal');
+        startY = e.clientY;
+        targetPanel = document.getElementById(targetId);
+        if (targetPanel) {
+          startTargetHeight = targetPanel.getBoundingClientRect().height;
+        }
+      }
+
+      /* ---------- Global move ---------- */
+      function onMove(e) {
+        if (!isResizing) return;
+        if (!isHorizontal) {
+          // vertical split between left/right cols
+          const dx = e.clientX - startX;
+          const total = startLeftWidth + startRightWidth;
+          if (total <= 0) return;
+          let newLeft = startLeftWidth + dx;
+          const minLeft = Math.max(240, total * 0.25);
+          const maxLeft = total - Math.max(240, total * 0.25);
+          newLeft = Math.min(Math.max(newLeft, minLeft), maxLeft);
+
+          const leftRatio = newLeft / total;
+          leftCol.style.flex = `${leftRatio * 3.15} 1 0`;
+          rightCol.style.flex = `${(1 - leftRatio) * 3.15} 1 0`;
+        } else if (targetPanel) {
+          // resize a panel height by adjusting its flex-basis
+          const dy = e.clientY - startY;
+          const newHeight = Math.max(60, startTargetHeight + dy);
+          targetPanel.style.flex = `0 0 ${newHeight}px`;
+        }
+      }
+
+      function onUp() {
+        if (!isResizing) return;
+        isResizing = false;
+        if (currentResizer) currentResizer.classList.remove('active');
+        document.body.classList.remove('resizing', 'horizontal');
+        currentResizer = null;
+        targetPanel = null;
+      }
+
+      /* ---------- Attach resizers ---------- */
+      if (vResizer) {
+        vResizer.addEventListener('mousedown', onVResizerDown);
+      }
+
+      document.querySelectorAll('.h-resizer').forEach(resizer => {
+        const targetId = resizer.dataset.target;
+        resizer.addEventListener('mousedown', (e) => onHResizerDown(e, resizer, targetId));
+      });
+
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+
+      /* ---------- Reset layout button ---------- */
+      const resetBtn = document.getElementById('resetLayoutBtn');
+      resetBtn.addEventListener('click', () => {
+        leftCol.style.flex = '2.15 1 0';
+        rightCol.style.flex = '1 1 0';
+        document.querySelectorAll('.panel.resizable-content').forEach(p => {
+          p.style.flex = '';
+        });
+      });
+
+      /* ---------- Touch support for horizontal resizer ---------- */
+      document.querySelectorAll('.h-resizer').forEach(resizer => {
+        const targetId = resizer.dataset.target;
+        resizer.addEventListener('touchstart', (e) => {
+          if (!isDesktop()) return;
+          const touch = e.touches[0];
+          onHResizerDown({ clientY: touch.clientY, preventDefault: () => e.preventDefault() }, resizer, targetId);
+        }, { passive: false });
+      });
+
+      window.addEventListener('touchmove', (e) => {
+        if (!isResizing || !e.touches[0]) return;
+        const touch = e.touches[0];
+        if (!isHorizontal) {
+          onMove({ clientX: touch.clientX });
+        } else {
+          onMove({ clientY: touch.clientY });
+        }
+      }, { passive: false });
+
+      window.addEventListener('touchend', onUp);
+    })();
+  </script>
+</body>
+</html>
